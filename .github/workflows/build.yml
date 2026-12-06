@@ -1,0 +1,40 @@
+name: Build All
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  server:
+    name: Build PC Server (exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r server/requirements.txt pyinstaller
+      - run: pyinstaller --onefile --noconsole --name PC-Spekar --icon server/icon.ico --add-data "server/icon.ico;." --add-data "server/icon.png;." server/server.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PC-Spekar
+          path: dist/PC-Spekar.exe
+
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-audio-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
